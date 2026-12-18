@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   editDistance,
   kanjidicReadingForms,
+  liveReadingInput,
   normalizeReadingInput,
   romajiToHiragana,
   validateMeaning,
@@ -88,6 +89,26 @@ describe("validateReading — kanji", () => {
 });
 
 const r = (reading: string, isPrimary = true): ExpectedReading => ({ reading, readingType: "vocabulary", isPrimary, isAccepted: true });
+
+describe("liveReadingInput (campo lettura mentre si scrive)", () => {
+  it("romaji da tastiera: converte, con la \"n\" finale in attesa", () => {
+    expect(liveReadingInput("gakkou")).toBe("がっこう");
+    expect(liveReadingInput("kan")).toBe("かn");
+    expect(liveReadingInput("がっkou")).toBe("がっこう");
+  });
+  it("testo inserito in blocco da Scribble o IME: kana e kanji restano come scritti", () => {
+    expect(liveReadingInput("がっこう")).toBe("がっこう");
+    expect(liveReadingInput("ガッコウ")).toBe("ガッコウ");
+    expect(liveReadingInput("コーヒー")).toBe("コーヒー");
+    expect(liveReadingInput("らーめん")).toBe("らーめん");
+    expect(liveReadingInput("学校")).toBe("学校");
+    expect(liveReadingInput("")).toBe("");
+  });
+  it("i kana scritti a mano vengono poi accettati dal validatore", () => {
+    expect(validateReading("ガッコウ", { subjectType: "vocabulary", readings: [r("がっこう")] }).verdict).toBe("correct");
+    expect(validateReading("こーひー", { subjectType: "vocabulary", readings: [r("コーヒー")] }).verdict).toBe("correct");
+  });
+});
 
 describe("validateReading — vocaboli", () => {
   it("vocale lunga: こうこう ≠ こおこお, con suggerimento", () => {

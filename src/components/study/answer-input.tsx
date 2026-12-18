@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { toHiragana } from "wanakana";
-import { romajiToHiragana } from "@/domain/answers";
+import { liveReadingInput, romajiToHiragana } from "@/domain/answers";
 import { cn } from "@/lib/utils";
 
 export type AnswerState = "idle" | "correct" | "incorrect" | "warning";
@@ -11,6 +10,9 @@ export type AnswerState = "idle" | "correct" | "incorrect" | "warning";
  * Campo risposta da tastiera.
  * - Lettura: il romaji viene convertito in hiragana mentre si scrive (convenzione IME: "n" finale resta
  *   in attesa finché non è chiaro se è ん); l'input da IME giapponese passa invariato durante la composizione.
+ * - Testo inserito in blocco (Scribble con Apple Pencil, dettatura, incolla): kana e kanji restano come scritti.
+ *   Se un evento di fine composizione si perde (capita con la scrittura a mano), il primo input non in
+ *   composizione o l'uscita dal campo lo chiudono: Invio non resta mai bloccato.
  * - Invio conferma: prima completa la conversione (la "n" finale diventa ん, come con un IME).
  * - Durante l'invio il campo resta attivo e a fuoco (solo in sola lettura); dopo un "riprova" il testo resta lì da correggere.
  * - Quando la risposta è già valutata, Invio passa avanti (gestito dal genitore).
@@ -43,7 +45,7 @@ export function AnswerInput({
     if (state === "idle" && !busy) ref.current?.focus();
   }, [state, busy]);
 
-  const convert = (raw: string) => (mode === "reading" ? toHiragana(raw, { IMEMode: true }) : raw);
+  const convert = (raw: string) => (mode === "reading" ? liveReadingInput(raw) : raw);
 
   return (
     <form
@@ -71,7 +73,16 @@ export function AnswerInput({
           composing.current = false;
           setValue(convert(e.currentTarget.value));
         }}
-        onChange={(e) => setValue(composing.current ? e.target.value : convert(e.target.value))}
+        onChange={(e) => {
+          // Un input che il browser segnala come non in composizione chiude una composizione rimasta aperta.
+          if (composing.current && (e.nativeEvent as InputEvent).isComposing === false) composing.current = false;
+          setValue(composing.current ? e.target.value : convert(e.target.value));
+        }}
+        onBlur={(e) => {
+          if (!composing.current) return;
+          composing.current = false;
+          setValue(convert(e.currentTarget.value));
+        }}
         lang={mode === "reading" ? "ja" : "it"}
         autoComplete="off"
         autoCorrect="off"

@@ -281,9 +281,13 @@ export function ReviewSession({
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl land:max-w-5xl">
       <div className="mb-4 flex items-center gap-3">
-        <Link href="/" className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground" aria-label="Interrompi (i progressi sono salvati)">
+        <Link
+          href="/"
+          className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground coarse:grid coarse:size-11 coarse:place-items-center"
+          aria-label="Interrompi (i progressi sono salvati)"
+        >
           <X className="size-5" aria-hidden />
         </Link>
         <Progress value={progressPct} aria-label="Avanzamento ripassi" indicatorClassName={isExtra ? "bg-gold" : undefined} />
@@ -296,8 +300,9 @@ export function ReviewSession({
       {isExtra && <p className="mb-3 text-center text-xs text-gold">Studio extra: le risposte non cambiano gli stadi SRS.</p>}
 
       {current && item ? (
-        <Card className="overflow-hidden">
-          <div className="relative py-10 text-center sm:py-14">
+        // In orizzontale su tablet: kanji a sinistra, domanda e risposta a destra (la tastiera non copre il kanji).
+        <Card className="overflow-hidden land:grid land:grid-cols-2">
+          <div className="relative py-10 text-center sm:py-14 land:flex land:min-h-[22rem] land:items-center land:justify-center land:border-r land:border-border/60">
             <div
               className={cn("kanji-display", item.card.characters.length > 3 ? "text-6xl sm:text-7xl" : "text-8xl sm:text-9xl")}
               lang="ja"
@@ -319,58 +324,60 @@ export function ReviewSession({
               </span>
             )}
           </div>
-          <QuestionBanner type={item.card.type} question={current.q} />
-          <CardContent className="space-y-3 py-5">
-            <AnswerInput key={`${current.subjectId}-${current.q}-${inputKey}`} mode={current.q} onSubmit={onSubmit} state={answerState} busy={busy && !result} />
-            {showRomajiHints && current.q === "reading" && !result && (
-              <p className="text-center text-xs text-muted">Scrivi in romaji (es. &quot;shiki&quot;, &quot;gakkou&quot;, &quot;n&apos;&quot; per ん davanti a vocale).</p>
-            )}
-            <p aria-live="polite" className={cn("min-h-5 text-center text-sm", feedbackColor(result?.feedback ?? retryFeedback))}>
-              {(result?.feedback ?? retryFeedback)?.message}
-            </p>
-            {error && <p className="text-center text-sm text-error">{error}</p>}
+          <div className="min-w-0">
+            <QuestionBanner type={item.card.type} question={current.q} />
+            <CardContent className="space-y-3 py-5">
+              <AnswerInput key={`${current.subjectId}-${current.q}-${inputKey}`} mode={current.q} onSubmit={onSubmit} state={answerState} busy={busy && !result} />
+              {showRomajiHints && current.q === "reading" && !result && (
+                <p className="text-center text-xs text-muted">Scrivi in romaji (es. &quot;shiki&quot;, &quot;gakkou&quot;, &quot;n&apos;&quot; per ん davanti a vocale).</p>
+              )}
+              <p aria-live="polite" className={cn("min-h-5 text-center text-sm", feedbackColor(result?.feedback ?? retryFeedback))}>
+                {(result?.feedback ?? retryFeedback)?.message}
+              </p>
+              {error && <p className="text-center text-sm text-error">{error}</p>}
 
-            {result && (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {canListen && <SpeakButton text={primaryReadingText(item.card)} size="sm" label="Ascolta la pronuncia (P)" />}
-                <Button variant="secondary" size="sm" onClick={() => setShowInfo((v) => !v)} aria-expanded={showInfo}>
-                  <Info aria-hidden /> Dettagli <Kbd className="ml-1">F</Kbd>
-                </Button>
-                {result.verdict === "incorrect" && !result.overridden && (
-                  <>
-                    <Button variant="outline" size="sm" onClick={() => doOverride(false)} disabled={busy}>
-                      Era giusta <Kbd className="ml-1">O</Kbd>
-                    </Button>
-                    {current.q === "meaning" && (
-                      <Button variant="ghost" size="sm" onClick={() => doOverride(true)} disabled={busy}>
-                        Era giusta e aggiungi come sinonimo
+              {result && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {canListen && <SpeakButton text={primaryReadingText(item.card)} size="sm" label="Ascolta la pronuncia (P)" className="coarse:size-11" />}
+                  <Button variant="secondary" size="sm" className="coarse:h-11" onClick={() => setShowInfo((v) => !v)} aria-expanded={showInfo}>
+                    <Info aria-hidden /> Dettagli <Kbd className="ml-1">F</Kbd>
+                  </Button>
+                  {result.verdict === "incorrect" && !result.overridden && (
+                    <>
+                      <Button variant="outline" size="sm" className="coarse:h-11" onClick={() => doOverride(false)} disabled={busy}>
+                        Era giusta <Kbd className="ml-1">O</Kbd>
                       </Button>
-                    )}
-                  </>
-                )}
-                <Button size="sm" onClick={advance}>
-                  Avanti <Kbd className="ml-1 border-on-primary/30 bg-transparent text-on-primary/80">Invio</Kbd>
-                </Button>
-              </div>
-            )}
+                      {current.q === "meaning" && (
+                        <Button variant="ghost" size="sm" className="coarse:h-11" onClick={() => doOverride(true)} disabled={busy}>
+                          Era giusta e aggiungi come sinonimo
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  <Button size="sm" className="coarse:h-11" onClick={advance}>
+                    Avanti <Kbd className="ml-1 border-on-primary/30 bg-transparent text-on-primary/80">Invio</Kbd>
+                  </Button>
+                </div>
+              )}
 
-            {result && showInfo && (
-              <div className="space-y-5 border-t border-border/60 pt-5">
-                {current.q === "meaning" ? (
-                  <>
-                    <MeaningSection card={item.card} />
-                    <MnemonicSection card={item.card} type="meaning" />
-                  </>
-                ) : (
-                  <>
-                    <ReadingSection card={item.card} />
-                    <MnemonicSection card={item.card} type="reading" />
-                  </>
-                )}
-                <RelatedSection card={item.card} />
-              </div>
-            )}
-          </CardContent>
+              {result && showInfo && (
+                <div className="space-y-5 border-t border-border/60 pt-5">
+                  {current.q === "meaning" ? (
+                    <>
+                      <MeaningSection card={item.card} />
+                      <MnemonicSection card={item.card} type="meaning" />
+                    </>
+                  ) : (
+                    <>
+                      <ReadingSection card={item.card} />
+                      <MnemonicSection card={item.card} type="reading" />
+                    </>
+                  )}
+                  <RelatedSection card={item.card} />
+                </div>
+              )}
+            </CardContent>
+          </div>
         </Card>
       ) : (
         <p className="py-16 text-center text-sm text-muted">Caricamento…</p>
@@ -379,13 +386,13 @@ export function ReviewSession({
       <div className="mt-4 flex items-center justify-between text-xs text-muted">
         <button
           onClick={() => setWrapUp((w) => !w)}
-          className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-elevated", wrapUp && "text-gold")}
+          className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-elevated coarse:min-h-11", wrapUp && "text-gold")}
           aria-pressed={wrapUp}
         >
           <Pause className="size-3.5" aria-hidden />
           {wrapUp ? "Chiusura: finisco solo gli elementi iniziati" : "Termina dopo quelli iniziati"}
         </button>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 hover:bg-elevated">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 hover:bg-elevated coarse:min-h-11">
           <input type="checkbox" checked={autoplay} onChange={(e) => setAutoplay(e.target.checked)} className="accent-primary" />
           Audio automatico
         </label>

@@ -1,4 +1,4 @@
-import { toRomaji } from "wanakana";
+import { toKatakana, toRomaji } from "wanakana";
 import { normalizeStoredReading } from "../src/domain/answers/kana";
 import { expect, test } from "@playwright/test";
 import { query } from "./db";
@@ -82,8 +82,19 @@ test.describe.serial("percorso di studio completo", () => {
       const isReading = (await card.getAttribute("data-question")) === "reading";
       const { meaning, reading } = await answersFor((await card.getAttribute("data-subject-id"))!);
       const input = page.locator("#answer");
-      await input.fill(isReading ? reading : meaning);
+      if (isReading) {
+        // Come Scribble con Apple Pencil: kana inseriti in blocco, senza tasti, dopo una composizione mai chiusa.
+        // Il testo resta come scritto (katakana compresi) e Invio conferma comunque.
+        const written = toKatakana(normalizeStoredReading(reading));
+        await input.focus();
+        await input.dispatchEvent("compositionstart");
+        await page.keyboard.insertText(written);
+        await expect(input).toHaveValue(written);
+      } else {
+        await input.fill(meaning);
+      }
       await input.press("Enter");
+      await expect(page.getByText(/^Sbagliato/)).toHaveCount(0);
       await input.press("Enter");
     }
     await page.getByRole("button", { name: "Completa le lezioni" }).click();
@@ -421,6 +432,29 @@ test.describe.serial("percorso di studio completo", () => {
     await page.getByRole("link", { name: "90 giorni" }).click();
     await expect(page).toHaveURL(/range=90/);
     await expect(page.getByRole("img", { name: /Risposte per settimana/ })).toBeVisible();
+  });
+
+  test("iPad: ripassi su due colonne in orizzontale, una colonna in verticale", async ({ page }) => {
+    await makeReviewsDue();
+    const kanji = page.locator("[data-subject-id]");
+    const input = page.locator("#answer");
+
+    await page.setViewportSize({ width: 1180, height: 820 }); // iPad Air 11" in orizzontale
+    await page.goto("/reviews");
+    await expect(input).toBeVisible();
+    const k = (await kanji.boundingBox())!;
+    const a = (await input.boundingBox())!;
+    expect(a.x).toBeGreaterThan(k.x + k.width / 2); // risposta a destra del kanji
+    expect(a.y).toBeLessThan(k.y + k.height); // sulla stessa riga
+
+    await page.setViewportSize({ width: 820, height: 1180 }); // in verticale
+    await expect(async () => {
+      const k2 = (await kanji.boundingBox())!;
+      const a2 = (await input.boundingBox())!;
+      expect(a2.y).toBeGreaterThan(k2.y + k2.height); // risposta sotto il kanji
+    }).toPass();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
   });
 
   test("@mobile la dashboard è utilizzabile su telefono", async ({ page }) => {

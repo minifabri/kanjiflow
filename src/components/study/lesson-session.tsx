@@ -134,9 +134,13 @@ export function LessonSession({
   const done = cards.slice(0, cardIdx).reduce((a, c) => a + sectionsFor(c).length, 0) + secIdx;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl land:max-w-5xl">
       <div className="mb-4 flex items-center gap-3">
-        <Link href="/lessons" className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground" aria-label="Esci dalla sessione">
+        <Link
+          href="/lessons"
+          className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground coarse:grid coarse:size-11 coarse:place-items-center"
+          aria-label="Esci dalla sessione"
+        >
           <X className="size-5" aria-hidden />
         </Link>
         <Progress value={(done / total) * 100} aria-label="Avanzamento lezioni" />
@@ -154,7 +158,7 @@ export function LessonSession({
               setCardIdx(i);
               setSecIdx(0);
             }}
-            className={cn("kanji-display rounded-md px-2 py-1 text-sm text-muted", i === cardIdx && "bg-elevated text-foreground")}
+            className={cn("kanji-display rounded-md px-2 py-1 text-sm text-muted coarse:min-h-11 coarse:min-w-11", i === cardIdx && "bg-elevated text-foreground")}
           >
             {c.characters}
           </button>
@@ -162,48 +166,53 @@ export function LessonSession({
       </div>
 
       <Card>
-        <CardContent className="space-y-6 py-6 sm:py-8">
-          <SubjectHero card={card} />
-          <nav className="flex flex-wrap justify-center gap-1" aria-label="Sezioni della lezione">
-            {sections.map((s, i) => (
-              <button
-                key={s}
-                onClick={() => setSecIdx(i)}
-                aria-current={i === secIdx ? "step" : undefined}
-                className={cn("rounded-full px-3 py-1 text-xs text-muted hover:text-foreground", i === secIdx && "bg-elevated text-foreground")}
-              >
-                {SECTION_LABEL[s]}
-              </button>
-            ))}
-          </nav>
-          <div className="min-h-40">
-            {section === "overview" && <MeaningSection card={card} />}
-            {section === "mnemonic" && (
-              <div className="space-y-6">
-                <MnemonicSection card={card} type="meaning" />
-                {card.type !== "radical" && <MnemonicSection card={card} type="reading" />}
-              </div>
-            )}
-            {section === "reading" && <ReadingSection card={card} />}
-            {section === "related" &&
-              (card.components.length + card.usedIn.length > 0 ? (
-                <RelatedSection card={card} />
-              ) : (
-                <p className="text-sm text-muted">Nessun collegamento nel dataset attuale.</p>
+        {/* In orizzontale su tablet: soggetto a sinistra, sezioni della lezione a destra. */}
+        <CardContent className="space-y-6 py-6 sm:py-8 land:grid land:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] land:gap-8 land:space-y-0">
+          <div className="land:flex land:items-center land:justify-center land:border-r land:border-border/60 land:pr-8">
+            <SubjectHero card={card} />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <nav className="flex flex-wrap justify-center gap-1 land:justify-start" aria-label="Sezioni della lezione">
+              {sections.map((s, i) => (
+                <button
+                  key={s}
+                  onClick={() => setSecIdx(i)}
+                  aria-current={i === secIdx ? "step" : undefined}
+                  className={cn("rounded-full px-3 py-1 text-xs text-muted hover:text-foreground coarse:min-h-11 coarse:px-4", i === secIdx && "bg-elevated text-foreground")}
+                >
+                  {SECTION_LABEL[s]}
+                </button>
               ))}
-            {section === "examples" && <ExamplesSection card={card} />}
+            </nav>
+            <div className="min-h-40">
+              {section === "overview" && <MeaningSection card={card} />}
+              {section === "mnemonic" && (
+                <div className="space-y-6">
+                  <MnemonicSection card={card} type="meaning" />
+                  {card.type !== "radical" && <MnemonicSection card={card} type="reading" />}
+                </div>
+              )}
+              {section === "reading" && <ReadingSection card={card} />}
+              {section === "related" &&
+                (card.components.length + card.usedIn.length > 0 ? (
+                  <RelatedSection card={card} />
+                ) : (
+                  <p className="text-sm text-muted">Nessun collegamento nel dataset attuale.</p>
+                ))}
+              {section === "examples" && <ExamplesSection card={card} />}
+            </div>
           </div>
         </CardContent>
       </Card>
 
       <div className="mt-5 flex items-center justify-between">
-        <Button variant="ghost" onClick={prev} disabled={cardIdx === 0 && secIdx === 0}>
+        <Button variant="ghost" className="coarse:h-11" onClick={prev} disabled={cardIdx === 0 && secIdx === 0}>
           <ArrowLeft aria-hidden /> Indietro
         </Button>
         <p className="hidden text-xs text-muted sm:block">
           <Kbd>←</Kbd> <Kbd>→</Kbd> o <Kbd>Invio</Kbd> per navigare
         </p>
-        <Button onClick={next}>
+        <Button className="coarse:h-11" onClick={next}>
           {cardIdx === cards.length - 1 && secIdx === sections.length - 1 ? "Al quiz" : "Avanti"} <ArrowRight aria-hidden />
         </Button>
       </div>
@@ -296,42 +305,48 @@ function LessonQuiz({
 
   const remaining = new Set(queue.map((q) => q.key)).size;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl land:max-w-5xl">
       <div className="mb-4 flex items-center gap-3">
-        <button onClick={onBack} className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground" aria-label="Torna alle lezioni">
+        <button
+          onClick={onBack}
+          className="rounded-md p-1.5 text-muted hover:bg-elevated hover:text-foreground coarse:grid coarse:size-11 coarse:place-items-center"
+          aria-label="Torna alle lezioni"
+        >
           <ArrowLeft className="size-5" aria-hidden />
         </button>
         <Progress value={((initial.length - remaining) / initial.length) * 100} aria-label="Avanzamento quiz" />
         <span className="text-xs tabular-nums text-muted">{remaining} rimaste</span>
       </div>
-      <Card className="overflow-hidden">
-        <div className="py-10 text-center">
+      <Card className="overflow-hidden land:grid land:grid-cols-2">
+        <div className="py-10 text-center land:flex land:min-h-[22rem] land:items-center land:justify-center land:border-r land:border-border/60">
           <div className="kanji-display text-7xl sm:text-8xl" lang="ja" data-subject-id={current.card.id} data-question={current.q}>
             {current.card.characters}
           </div>
         </div>
-        <QuestionBanner type={current.card.type} question={current.q} />
-        <CardContent className="space-y-3 py-5">
-          <AnswerInput key={`${current.key}-${attemptKey}`} mode={current.q} onSubmit={onSubmit} state={state} />
-          <p aria-live="polite" className={cn("min-h-5 text-center text-sm", feedbackColor(feedback))}>
-            {feedback?.message}
-          </p>
-          {state !== "idle" && (
-            <div className="rounded-md bg-elevated/60 p-3 text-center text-sm">
-              {current.q === "meaning" ? (
-                <span className="capitalize">{current.card.primaryMeaning}</span>
-              ) : (
-                <span className="jp">
-                  {current.card.readings
-                    .filter((r) => r.isPrimary)
-                    .map((r) => r.reading.replace(/\./g, ""))
-                    .join("、")}
-                </span>
-              )}
-              <span className="ml-2 text-xs text-muted">· Invio per continuare</span>
-            </div>
-          )}
-        </CardContent>
+        <div className="min-w-0">
+          <QuestionBanner type={current.card.type} question={current.q} />
+          <CardContent className="space-y-3 py-5">
+            <AnswerInput key={`${current.key}-${attemptKey}`} mode={current.q} onSubmit={onSubmit} state={state} />
+            <p aria-live="polite" className={cn("min-h-5 text-center text-sm", feedbackColor(feedback))}>
+              {feedback?.message}
+            </p>
+            {state !== "idle" && (
+              <div className="rounded-md bg-elevated/60 p-3 text-center text-sm">
+                {current.q === "meaning" ? (
+                  <span className="capitalize">{current.card.primaryMeaning}</span>
+                ) : (
+                  <span className="jp">
+                    {current.card.readings
+                      .filter((r) => r.isPrimary)
+                      .map((r) => r.reading.replace(/\./g, ""))
+                      .join("、")}
+                  </span>
+                )}
+                <span className="ml-2 text-xs text-muted">· Invio per continuare</span>
+              </div>
+            )}
+          </CardContent>
+        </div>
       </Card>
       <p className="mt-3 text-center text-xs text-muted">Quiz di acquisizione: non influisce sullo SRS, serve solo a fissare gli elementi appena visti.</p>
     </div>

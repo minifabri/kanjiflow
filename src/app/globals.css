@@ -6,6 +6,10 @@
 @import "@fontsource/noto-sans-jp/700.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Tablet in orizzontale (iPad Air 11" = 1180×820) e schermi larghi: studio su due colonne. In Split View torna una colonna. */
+@custom-variant land (@media (min-width: 1024px) and (orientation: landscape));
+/* Puntatore impreciso (dito, Apple Pencil): aree toccabili da almeno 44 px. */
+@custom-variant coarse (@media (pointer: coarse));
 
 /*
  * Design system KanjiFlow

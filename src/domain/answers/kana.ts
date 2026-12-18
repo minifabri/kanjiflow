@@ -84,6 +84,17 @@ export function romajiToHiragana(raw: string): string {
 }
 
 /**
+ * Conversione "dal vivo" del campo lettura, mentre si scrive.
+ * - Con lettere latine (romaji da tastiera) converte in hiragana con le regole IME: la "n" finale resta in attesa.
+ * - Senza lettere latine lascia il testo com'è: kana o kanji arrivano già pronti da un IME giapponese
+ *   o da Scribble (Apple Pencil) e non vanno riscritti sotto gli occhi di chi scrive
+ *   (コーヒー resta コーヒー; il confronto normalizza comunque katakana e ー).
+ */
+export function liveReadingInput(raw: string): string {
+  return /[a-z]/i.test(raw) ? wkToHiragana(raw, { IMEMode: true }) : raw;
+}
+
+/**
  * Normalizza qualsiasi input (romaji, hiragana, katakana, IME) in una forma
  * confrontabile. Restituisce anche se l'input originale era romaji.
  */
